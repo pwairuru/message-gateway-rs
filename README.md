@@ -13,7 +13,15 @@ cp .env.example .env   # set DATABASE_URL
 cargo run
 ```
 
-Docker:
+Docker (Hub image):
+
+```bash
+docker pull wairuru/message-gateway-rs:1.0.1
+docker run -e DATABASE_URL=postgres://user:pass@host:5432/messagegateway -p 9191:9191 wairuru/message-gateway-rs:1.0.1
+curl localhost:9191/health   # {"status":"ok"}
+```
+
+Build from source instead:
 
 ```bash
 docker build -t message-gateway-rs .

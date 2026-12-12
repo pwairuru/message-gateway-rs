@@ -2,13 +2,25 @@
 
 Rust build of the message-gateway SMS API. Drop-in replacement for the Python image: same routes, same request and response shapes, same status codes. Point it at your existing `messagegateway` database and keep your callers as they are.
 
+## What is inside
+
+One static musl binary built with `rust:1-bookworm`, running on `alpine:3.21` as non-root `app`. SQLx migrations are embedded in the binary and applied at startup, so no init step is needed. A `curl` health probe backs the container healthcheck, and the service listens on 9191 (`HOST`/`PORT`).
+
+## Tags
+
+| Tag | Meaning |
+|---|---|
+| `wairuru/message-gateway-rs:1.0.1` | This build, stated exactly. Use this in production |
+| `wairuru/message-gateway-rs:latest` | Same image, floating (rebuilds move it) |
+
 ## Run
 
 ```bash
+docker pull wairuru/message-gateway-rs:1.0.1
 docker run -d --name gateway \
   -e DATABASE_URL=postgres://messagegateway:password@db:5432/messagegateway \
   -p 9191:9191 \
-  wairuru/message-gateway-rs:1.0.0
+  wairuru/message-gateway-rs:1.0.1
 curl localhost:9191/health   # {"status":"ok"}
 ```
 
@@ -65,4 +77,6 @@ curl -X POST localhost:9191/sms/retry/execute \
 
 Providers: `Dummy` (simulated), `routemobile`, `generic` (multipart form POST), `textsms`. See the repo README for the full table, retry behavior, logging, and the provider authoring guide.
 
-Tags: `1.0.0`, `latest`. Source and full docs in the repo.
+## Sources
+
+Source and full docs: https://github.com/pwairuru/message-gateway-rs

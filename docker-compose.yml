@@ -25,7 +25,7 @@ services:
 
   app:
     build: .
-    image: wairuru/message-gateway-rs:1.0.0
+    image: wairuru/message-gateway-rs:1.0.1
     ports:
       - "${PORT:-9191}:${PORT:-9191}"
     environment:
