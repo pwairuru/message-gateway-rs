@@ -53,6 +53,63 @@ Auth headers on every route except `POST /tenants` and `GET /health`: `Fineract-
 
 Phone numbers accept an optional leading `+` plus spaces, brackets and dashes, 7 to 15 digits; anything else is 422. A trailing slash on any path returns a 307 redirect. CORS is deny-by-default; set `CORS_ALLOWED_ORIGINS` to allow origins.
 
+## Examples
+
+Create a tenant (the response body is the app key, save it):
+
+```bash
+curl -X POST localhost:9191/tenants \
+  -H 'Content-Type: application/json' \
+  -d '{"tenantId":"my-tenant","description":"my first tenant"}'
+```
+
+Send messages through bridge 1 (headers use the tenant id and key):
+
+```bash
+curl -X POST localhost:9191/sms \
+  -H 'Content-Type: application/json' \
+  -H 'Fineract-Platform-TenantId: my-tenant' \
+  -H 'Fineract-Tenant-App-Key: <app-key>' \
+  -d '[{"internalId": 999, "mobileNumber": "+254700000000", "message": "hello", "bridgeId": 1}]'
+```
+
+With the `Dummy` provider the message text decides the outcome: `DELIVERED` (or anything else) delivers, `FAILED` fails, `PENDING` stays queued, `WAITING` stays sent. Use that to exercise retries:
+
+```bash
+# fail one on purpose
+curl -X POST localhost:9191/sms \
+  -H 'Content-Type: application/json' \
+  -H 'Fineract-Platform-TenantId: my-tenant' \
+  -H 'Fineract-Tenant-App-Key: <app-key>' \
+  -d '[{"internalId": 999, "mobileNumber": "+254700000000", "message": "FAILED test", "bridgeId": 1}]'
+
+# mark every failed message for retry (or pass {"message_ids": [1, 2, 3]})
+curl -X POST localhost:9191/sms/retry/mark \
+  -H 'Content-Type: application/json' \
+  -H 'Fineract-Platform-TenantId: my-tenant' \
+  -H 'Fineract-Tenant-App-Key: <app-key>' \
+  -d '{"all_failed": true}'
+
+# resend now (the background worker does this on its own timer too)
+curl -X POST localhost:9191/sms/retry/execute \
+  -H 'Fineract-Platform-TenantId: my-tenant' \
+  -H 'Fineract-Tenant-App-Key: <app-key>'
+
+# check delivery states
+curl -X POST localhost:9191/sms/report \
+  -H 'Content-Type: application/json' \
+  -H 'Fineract-Platform-TenantId: my-tenant' \
+  -H 'Fineract-Tenant-App-Key: <app-key>' \
+  -d '[999]'
+```
+
+The same marking works in SQL:
+
+```sql
+UPDATE m_outbound_messages SET retry_status = 'pending'
+WHERE delivery_status = 400 AND tenant_id = <tenant_id>;
+```
+
 ## Providers
 
 | Key | Backend | Config keys on the bridge |
