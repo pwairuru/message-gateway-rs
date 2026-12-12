@@ -48,9 +48,9 @@ EXPOSE 9191
 ENV HOST=0.0.0.0 PORT=9191
 
 LABEL org.opencontainers.image.title="message-gateway-rs" \
-      org.opencontainers.image.description="Rust port of openMF message-gateway: REST API for sending SMS via multiple provider backends" \
-      org.opencontainers.image.documentation="https://github.com/pwairuru/py-message-gateway#readme" \
-      org.opencontainers.image.source="https://github.com/pwairuru/py-message-gateway"
+      org.opencontainers.image.description="Rust port of message-gateway: REST API for sending SMS via multiple provider backends" \
+      org.opencontainers.image.documentation="https://github.com/pwairuru/message-gateway-rs" \
+      org.opencontainers.image.source="https://github.com/pwairuru/message-gateway-rs"
 
 # curl is installed above purely for this probe.
 HEALTHCHECK --interval=30s --timeout=5s --retries=3 --start-period=20s \
