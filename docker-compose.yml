@@ -1,0 +1,59 @@
+x-db-common: &db-common
+  healthcheck:
+    test: ["CMD-SHELL", "pg_isready -U messagegateway"]
+    interval: 5s
+    timeout: 5s
+    retries: 5
+
+services:
+  db:
+    image: postgres:19
+    <<: *db-common
+    environment:
+      POSTGRES_USER: messagegateway
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-password}
+      POSTGRES_DB: messagegateway
+      PGDATA: /var/lib/postgresql/data/pgdata
+    ports:
+      - "${POSTGRES_PORT:-127.0.0.1:5432}:5432"
+    volumes:
+      # PGDATA subdir (finmis-deploy pattern): postgres:19 refuses a
+      # volume mounted directly at /var/lib/postgresql/data on some
+      # hosts; the pgdata subdir keeps initdb happy on fresh volumes.
+      - pgdata:/var/lib/postgresql/data
+    restart: unless-stopped
+
+  app:
+    build: .
+    ports:
+      - "${PORT:-9191}:${PORT:-9191}"
+    environment:
+      DATABASE_URL: postgresql://messagegateway:${POSTGRES_PASSWORD:-password}@db:5432/messagegateway
+      APP_ENV: ${APP_ENV:-production}
+      DEBUG: ${DEBUG:-false}
+      HOST: 0.0.0.0
+      PORT: ${PORT:-9191}
+      GUNICORN_WORKERS: ${GUNICORN_WORKERS:-2}
+      CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-}
+      LOG_LEVEL: ${LOG_LEVEL:-INFO}
+      LOG_DIR: /var/log/message-gateway
+      RETRY_POLL_INTERVAL_SECONDS: ${RETRY_POLL_INTERVAL_SECONDS:-300}
+      RETRY_WORKER_ENABLED: ${RETRY_WORKER_ENABLED:-true}
+      MAX_RETRY_COUNT: ${MAX_RETRY_COUNT:-10}
+      PROVIDER_HTTP_TIMEOUT: ${PROVIDER_HTTP_TIMEOUT:-10.0}
+    volumes:
+      - logs:/var/log/message-gateway
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "curl -f http://localhost:${PORT:-9191}/health || exit 1"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
+    depends_on:
+      db:
+        condition: service_healthy
+
+volumes:
+  pgdata:
+  logs:

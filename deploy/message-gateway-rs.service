@@ -1,0 +1,50 @@
+[Unit]
+Description=Message Gateway (Rust) - SMS REST API
+After=network.target postgresql.service
+Wants=postgresql.service
+
+[Service]
+Type=simple
+User=messagegateway
+Group=messagegateway
+WorkingDirectory=/opt/message-gateway-rs
+ExecStart=/opt/message-gateway-rs/message-gateway
+Restart=on-failure
+RestartSec=5
+
+# Secrets (DATABASE_URL with password). Create with mode 600:
+#   install -o messagegateway -g messagegateway -m 600 /dev/null /etc/message-gateway-rs/env
+#   printf 'DATABASE_URL=postgres://messagegateway:PASSWORD@dbhost:5432/messagegateway\n' > /etc/message-gateway-rs/env
+EnvironmentFile=-/etc/message-gateway-rs/env
+
+# Defaults; override in /etc/message-gateway-rs/env or with systemctl edit.
+Environment=APP_ENV=production
+Environment=HOST=0.0.0.0
+Environment=PORT=9191
+Environment=LOG_LEVEL=INFO
+Environment=LOG_DIR=/var/log/message-gateway
+Environment=CORS_ALLOWED_ORIGINS=
+Environment=RETRY_POLL_INTERVAL_SECONDS=300
+Environment=RETRY_WORKER_ENABLED=true
+Environment=MAX_RETRY_COUNT=10
+Environment=PROVIDER_HTTP_TIMEOUT=10.0
+
+# Writable log dir for the service user.
+LogsDirectory=message-gateway
+LogsDirectoryMode=0750
+
+# Hardening.
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictSUIDSGID=true
+RestrictRealtime=true
+LockPersonality=true
+MemoryDenyWriteExecute=true
+
+[Install]
+WantedBy=multi-user.target
