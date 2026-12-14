@@ -21,3 +21,9 @@ anyhow = "1"
 
 [dev-dependencies]
 wiremock = "0.6.5"
+
+[profile.dev]
+strip = true
+
+[profile.release]
+strip = true
